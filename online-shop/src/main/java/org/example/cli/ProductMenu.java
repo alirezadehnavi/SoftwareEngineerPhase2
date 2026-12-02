@@ -12,9 +12,9 @@ import org.example.model.Review;
 import org.example.model.ShopException;
 import org.example.model.SortOption;
 import org.example.service.CategoryService;
+import org.example.service.CurrentUserProvider;
 import org.example.service.ProductCatalogService;
 import org.example.service.ReviewService;
-import org.example.service.SessionService;
 
 /** Browsing products, reviews and ratings. */
 public class ProductMenu {
@@ -23,16 +23,16 @@ public class ProductMenu {
     private final ProductCatalogService productCatalogService;
     private final CategoryService categoryService;
     private final ReviewService reviewService;
-    private final SessionService sessionService;
+    private final CurrentUserProvider currentUserProvider;
 
     public ProductMenu(ConsoleIO io, ProductCatalogService productCatalogService,
             CategoryService categoryService, ReviewService reviewService,
-            SessionService sessionService) {
+            CurrentUserProvider currentUserProvider) {
         this.io = io;
         this.productCatalogService = productCatalogService;
         this.categoryService = categoryService;
         this.reviewService = reviewService;
-        this.sessionService = sessionService;
+        this.currentUserProvider = currentUserProvider;
     }
 
     public void show() {
@@ -128,7 +128,7 @@ public class ProductMenu {
     }
 
     public void addReview() {
-        String userId = sessionService.getCurrentUser().getId();
+        String userId = currentUserProvider.getCurrentUser().getId();
         String productId = io.readId("Product id: ");
         String text = io.readLine("Your review: ");
         reviewService.addReview(userId, productId, text);
@@ -136,7 +136,7 @@ public class ProductMenu {
     }
 
     public void rateProduct() {
-        String userId = sessionService.getCurrentUser().getId();
+        String userId = currentUserProvider.getCurrentUser().getId();
         String productId = io.readId("Product id: ");
         int score = io.readInt("Score (1-5): ");
         reviewService.rateProduct(userId, productId, score);

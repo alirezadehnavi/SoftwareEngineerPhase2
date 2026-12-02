@@ -9,7 +9,7 @@ import org.example.model.OrderItem;
 import org.example.model.Payment;
 import org.example.model.ShopException;
 import org.example.model.User;
-import org.example.service.AuthService;
+import org.example.service.CurrentUserProvider;
 import org.example.service.OrderService;
 import org.example.service.PaymentService;
 
@@ -22,16 +22,16 @@ public class OrderMenu {
     private final ConsoleIO io;
     private final OrderService orderService;
     private final PaymentService paymentService;
-    private final AuthService authService;
+    private final CurrentUserProvider currentUserProvider;
     private final CartMenu cartMenu;
     private final ProfileMenu profileMenu;
 
     public OrderMenu(ConsoleIO io, OrderService orderService, PaymentService paymentService,
-            AuthService authService, CartMenu cartMenu, ProfileMenu profileMenu) {
+            CurrentUserProvider currentUserProvider, CartMenu cartMenu, ProfileMenu profileMenu) {
         this.io = io;
         this.orderService = orderService;
         this.paymentService = paymentService;
-        this.authService = authService;
+        this.currentUserProvider = currentUserProvider;
         this.cartMenu = cartMenu;
         this.profileMenu = profileMenu;
     }
@@ -44,7 +44,7 @@ public class OrderMenu {
         cartMenu.printCart(cart);
 
         io.printTitle("Checkout - step 2: shipping address");
-        String addressId = chooseAddressId(authService.getCurrentUser());
+        String addressId = chooseAddressId(currentUserProvider.getCurrentUser());
         Order order = orderService.placeOrder(userId, addressId);
 
         io.printTitle("Checkout - step 3: payment");
@@ -144,6 +144,6 @@ public class OrderMenu {
     }
 
     private String currentUserId() {
-        return authService.getCurrentUser().getId();
+        return currentUserProvider.getCurrentUser().getId();
     }
 }
