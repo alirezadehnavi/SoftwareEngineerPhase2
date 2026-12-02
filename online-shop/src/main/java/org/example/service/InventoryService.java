@@ -9,15 +9,18 @@ import org.example.model.InventoryChange;
 import org.example.model.Product;
 import org.example.model.ShopException;
 import org.example.model.User;
+import org.example.repository.Repository;
 
 /** Stock changes by the admin. Every change is logged. */
 public class InventoryService {
 
+    private final Repository<InventoryChange> changeRepository;
     private final ProductService productService;
     private final IdGenerator idGenerator;
-    private final List<InventoryChange> changes = new ArrayList<>();
 
-    public InventoryService(ProductService productService, IdGenerator idGenerator) {
+    public InventoryService(Repository<InventoryChange> changeRepository,
+            ProductService productService, IdGenerator idGenerator) {
+        this.changeRepository = changeRepository;
         this.productService = productService;
         this.idGenerator = idGenerator;
     }
@@ -43,9 +46,10 @@ public class InventoryService {
         } else {
             product.decreaseStock(-quantityChange);
         }
+        productService.saveProduct(product);
         InventoryChange change = new InventoryChange(idGenerator.nextId("IC"), productId,
                 admin.getId(), quantityChange, product.getStock(), LocalDateTime.now());
-        changes.add(change);
+        changeRepository.save(change);
         return change;
     }
 
@@ -53,7 +57,7 @@ public class InventoryService {
         AccessPolicy.requireAdmin(admin);
         productService.findById(productId);
         List<InventoryChange> result = new ArrayList<>();
-        for (InventoryChange change : changes) {
+        for (InventoryChange change : changeRepository.findAll()) {
             if (change.productId().equals(productId)) {
                 result.add(change);
             }

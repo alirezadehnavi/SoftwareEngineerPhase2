@@ -11,8 +11,8 @@ import org.example.model.Product;
 import org.example.model.ProductDetails;
 import org.example.model.ShopException;
 import org.example.model.User;
-import org.example.service.AuthService;
 import org.example.service.CategoryService;
+import org.example.service.CurrentUserProvider;
 import org.example.service.InventoryService;
 import org.example.service.OrderService;
 import org.example.service.ProductService;
@@ -21,7 +21,7 @@ import org.example.service.ProductService;
 public class AdminMenu {
 
     private final ConsoleIO io;
-    private final AuthService authService;
+    private final CurrentUserProvider currentUserProvider;
     private final ProductService productService;
     private final CategoryService categoryService;
     private final InventoryService inventoryService;
@@ -29,11 +29,12 @@ public class AdminMenu {
     private final ProductMenu productMenu;
     private final OrderMenu orderMenu;
 
-    public AdminMenu(ConsoleIO io, AuthService authService, ProductService productService,
-            CategoryService categoryService, InventoryService inventoryService,
-            OrderService orderService, ProductMenu productMenu, OrderMenu orderMenu) {
+    public AdminMenu(ConsoleIO io, CurrentUserProvider currentUserProvider,
+            ProductService productService, CategoryService categoryService,
+            InventoryService inventoryService, OrderService orderService,
+            ProductMenu productMenu, OrderMenu orderMenu) {
         this.io = io;
-        this.authService = authService;
+        this.currentUserProvider = currentUserProvider;
         this.productService = productService;
         this.categoryService = categoryService;
         this.inventoryService = inventoryService;
@@ -178,6 +179,6 @@ public class AdminMenu {
     }
 
     private User admin() {
-        return authService.getCurrentUser();
+        return currentUserProvider.getCurrentUser();
     }
 }

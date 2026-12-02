@@ -4,20 +4,21 @@ import java.util.Locale;
 
 import org.example.model.Cart;
 import org.example.model.CartItem;
-import org.example.service.AuthService;
 import org.example.service.CartService;
+import org.example.service.CurrentUserProvider;
 
 /** Shopping cart menu. */
 public class CartMenu {
 
     private final ConsoleIO io;
     private final CartService cartService;
-    private final AuthService authService;
+    private final CurrentUserProvider currentUserProvider;
 
-    public CartMenu(ConsoleIO io, CartService cartService, AuthService authService) {
+    public CartMenu(ConsoleIO io, CartService cartService,
+            CurrentUserProvider currentUserProvider) {
         this.io = io;
         this.cartService = cartService;
-        this.authService = authService;
+        this.currentUserProvider = currentUserProvider;
     }
 
     public void show() {
@@ -87,6 +88,6 @@ public class CartMenu {
     }
 
     private String currentUserId() {
-        return authService.getCurrentUser().getId();
+        return currentUserProvider.getCurrentUser().getId();
     }
 }

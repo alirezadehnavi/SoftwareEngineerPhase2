@@ -1,9 +1,7 @@
 package org.example.service;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.example.model.Address;
 import org.example.model.Cart;
@@ -15,18 +13,20 @@ import org.example.model.OrderStatus;
 import org.example.model.Product;
 import org.example.model.ShopException;
 import org.example.model.User;
+import org.example.repository.Repository;
 
 /** Checkout and orders. */
 public class OrderService {
 
-    private final Map<String, Order> orders = new LinkedHashMap<>();
+    private final Repository<Order> orderRepository;
     private final IdGenerator idGenerator;
     private final CartService cartService;
     private final UserService userService;
     private final ProductService productService;
 
-    public OrderService(IdGenerator idGenerator, CartService cartService,
-            UserService userService, ProductService productService) {
+    public OrderService(Repository<Order> orderRepository, IdGenerator idGenerator,
+            CartService cartService, UserService userService, ProductService productService) {
+        this.orderRepository = orderRepository;
         this.idGenerator = idGenerator;
         this.cartService = cartService;
         this.userService = userService;
@@ -68,9 +68,14 @@ public class OrderService {
                 address.getDetails());
 
         reserveStock(orderItems);
-        orders.put(order.getId(), order);
-        cart.clear();
+        orderRepository.save(order);
+        cartService.clearCart(userId);
         return order;
+    }
+
+    // used by the payment service after it changes an order
+    public void saveOrder(Order order) {
+        orderRepository.save(order);
     }
 
     public Money getFinalPrice(String userId, String orderId) {
@@ -80,7 +85,7 @@ public class OrderService {
     // newest first
     public List<Order> getUserOrders(String userId) {
         List<Order> result = new ArrayList<>();
-        for (Order order : orders.values()) {
+        for (Order order : orderRepository.findAll()) {
             if (order.belongsTo(userId)) {
                 result.add(0, order);
             }
@@ -119,7 +124,7 @@ public class OrderService {
     public List<Order> getAllOrders(User admin, OrderStatus status) {
         AccessPolicy.requireAdmin(admin);
         List<Order> result = new ArrayList<>();
-        for (Order order : orders.values()) {
+        for (Order order : orderRepository.findAll()) {
             if (status == null || order.getStatus() == status) {
                 result.add(order);
             }
@@ -131,22 +136,20 @@ public class OrderService {
         AccessPolicy.requireAdmin(admin);
         Order order = findById(orderId);
         order.changeStatus(newStatus);
+        orderRepository.save(order);
         if (newStatus == OrderStatus.CANCELLED) {
             releaseStock(order.getItems());
         }
     }
 
     public Order findById(String orderId) {
-        Order order = orders.get(orderId);
-        if (order == null) {
-            throw new ShopException("Order not found.");
-        }
-        return order;
+        return orderRepository.findById(orderId)
+                .orElseThrow(() -> new ShopException("Order not found."));
     }
 
     // true if the user has a paid order with this product
     public boolean hasPurchased(String userId, String productId) {
-        for (Order order : orders.values()) {
+        for (Order order : orderRepository.findAll()) {
             if (order.belongsTo(userId) && order.isPaid() && order.containsProduct(productId)) {
                 return true;
             }
@@ -156,13 +159,17 @@ public class OrderService {
 
     private void reserveStock(List<OrderItem> orderItems) {
         for (OrderItem item : orderItems) {
-            productService.findById(item.productId()).decreaseStock(item.quantity().value());
+            Product product = productService.findById(item.productId());
+            product.decreaseStock(item.quantity().value());
+            productService.saveProduct(product);
         }
     }
 
     private void releaseStock(List<OrderItem> orderItems) {
         for (OrderItem item : orderItems) {
-            productService.findById(item.productId()).increaseStock(item.quantity().value());
+            Product product = productService.findById(item.productId());
+            product.increaseStock(item.quantity().value());
+            productService.saveProduct(product);
         }
     }
 }

@@ -10,10 +10,17 @@ import org.example.cli.OrderMenu;
 import org.example.cli.ProductMenu;
 import org.example.cli.ProfileMenu;
 import org.example.cli.ShopCli;
+import org.example.model.Cart;
 import org.example.model.Category;
+import org.example.model.InventoryChange;
 import org.example.model.Money;
+import org.example.model.Order;
+import org.example.model.Payment;
+import org.example.model.Product;
 import org.example.model.ProductDetails;
 import org.example.model.User;
+import org.example.repository.InMemoryRepository;
+import org.example.repository.Repository;
 import org.example.service.AuthService;
 import org.example.service.CartService;
 import org.example.service.CategoryService;
@@ -22,28 +29,45 @@ import org.example.service.IdGenerator;
 import org.example.service.InventoryService;
 import org.example.service.OrderService;
 import org.example.service.PasswordEncoder;
+import org.example.service.PasswordResetService;
 import org.example.service.PaymentService;
+import org.example.service.ProductCatalogService;
 import org.example.service.ProductService;
 import org.example.service.ReviewService;
+import org.example.service.SessionService;
+import org.example.service.Sha256PasswordEncoder;
 import org.example.service.UserService;
 
-/** Starts the online shop (terminal version). */
+/** Starts the online shop (terminal version). All objects are created and connected here. */
 public class Main {
 
     public static void main(String[] args) {
-        // services
+        // services, each one gets its own in-memory repository
         IdGenerator idGenerator = new IdGenerator();
-        PasswordEncoder passwordEncoder = new PasswordEncoder();
+        PasswordEncoder passwordEncoder = new Sha256PasswordEncoder();
 
-        UserService userService = new UserService(idGenerator);
-        AuthService authService = new AuthService(userService, passwordEncoder, idGenerator);
-        CategoryService categoryService = new CategoryService(idGenerator);
-        ProductService productService = new ProductService(idGenerator, categoryService);
-        InventoryService inventoryService = new InventoryService(productService, idGenerator);
-        CartService cartService = new CartService(productService);
-        OrderService orderService =
-                new OrderService(idGenerator, cartService, userService, productService);
-        PaymentService paymentService = new PaymentService(idGenerator, orderService,
+        UserService userService =
+                new UserService(new InMemoryRepository<>(User::getId), idGenerator);
+        SessionService sessionService = new SessionService();
+        AuthService authService =
+                new AuthService(userService, passwordEncoder, idGenerator, sessionService);
+        PasswordResetService passwordResetService =
+                new PasswordResetService(userService, passwordEncoder);
+        CategoryService categoryService =
+                new CategoryService(new InMemoryRepository<>(Category::getId), idGenerator);
+        Repository<Product> productRepository = new InMemoryRepository<>(Product::getId);
+        ProductService productService =
+                new ProductService(productRepository, idGenerator, categoryService);
+        ProductCatalogService productCatalogService =
+                new ProductCatalogService(productRepository, categoryService);
+        InventoryService inventoryService = new InventoryService(
+                new InMemoryRepository<>(InventoryChange::id), productService, idGenerator);
+        CartService cartService =
+                new CartService(new InMemoryRepository<>(Cart::getOwnerId), productService);
+        OrderService orderService = new OrderService(new InMemoryRepository<>(Order::getId),
+                idGenerator, cartService, userService, productService);
+        PaymentService paymentService = new PaymentService(
+                new InMemoryRepository<>(Payment::getId), idGenerator, orderService,
                 productService, new FakePaymentGateway());
         ReviewService reviewService =
                 new ReviewService(idGenerator, productService, orderService, userService);
@@ -52,17 +76,17 @@ public class Main {
 
         // menus
         ConsoleIO io = new ConsoleIO(new Scanner(System.in), System.out);
-        AuthMenu authMenu = new AuthMenu(io, authService);
-        ProfileMenu profileMenu = new ProfileMenu(io, authService, userService);
-        ProductMenu productMenu = new ProductMenu(io, productService, categoryService,
-                reviewService, authService);
-        CartMenu cartMenu = new CartMenu(io, cartService, authService);
-        OrderMenu orderMenu = new OrderMenu(io, orderService, paymentService, authService,
+        AuthMenu authMenu = new AuthMenu(io, authService, passwordResetService, sessionService);
+        ProfileMenu profileMenu = new ProfileMenu(io, sessionService, userService);
+        ProductMenu productMenu = new ProductMenu(io, productCatalogService, categoryService,
+                reviewService, sessionService);
+        CartMenu cartMenu = new CartMenu(io, cartService, sessionService);
+        OrderMenu orderMenu = new OrderMenu(io, orderService, paymentService, sessionService,
                 cartMenu, profileMenu);
-        AdminMenu adminMenu = new AdminMenu(io, authService, productService, categoryService,
+        AdminMenu adminMenu = new AdminMenu(io, sessionService, productService, categoryService,
                 inventoryService, orderService, productMenu, orderMenu);
 
-        new ShopCli(io, authService, authMenu, profileMenu, productMenu, cartMenu,
+        new ShopCli(io, sessionService, authMenu, profileMenu, productMenu, cartMenu,
                 orderMenu, adminMenu).start();
     }
 

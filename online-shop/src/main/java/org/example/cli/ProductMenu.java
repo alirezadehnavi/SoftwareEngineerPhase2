@@ -11,28 +11,28 @@ import org.example.model.Rating;
 import org.example.model.Review;
 import org.example.model.ShopException;
 import org.example.model.SortOption;
-import org.example.service.AuthService;
 import org.example.service.CategoryService;
-import org.example.service.ProductService;
+import org.example.service.CurrentUserProvider;
+import org.example.service.ProductCatalogService;
 import org.example.service.ReviewService;
 
 /** Browsing products, reviews and ratings. */
 public class ProductMenu {
 
     private final ConsoleIO io;
-    private final ProductService productService;
+    private final ProductCatalogService productCatalogService;
     private final CategoryService categoryService;
     private final ReviewService reviewService;
-    private final AuthService authService;
+    private final CurrentUserProvider currentUserProvider;
 
-    public ProductMenu(ConsoleIO io, ProductService productService,
+    public ProductMenu(ConsoleIO io, ProductCatalogService productCatalogService,
             CategoryService categoryService, ReviewService reviewService,
-            AuthService authService) {
+            CurrentUserProvider currentUserProvider) {
         this.io = io;
-        this.productService = productService;
+        this.productCatalogService = productCatalogService;
         this.categoryService = categoryService;
         this.reviewService = reviewService;
-        this.authService = authService;
+        this.currentUserProvider = currentUserProvider;
     }
 
     public void show() {
@@ -62,11 +62,11 @@ public class ProductMenu {
     }
 
     public void listProducts() {
-        showSorted(productService.getActiveProducts());
+        showSorted(productCatalogService.getActiveProducts());
     }
 
     public void viewProductDetails() {
-        Product product = productService.findActiveProduct(io.readId("Product id: "));
+        Product product = productCatalogService.findActiveProduct(io.readId("Product id: "));
         io.printTitle(product.getName());
         io.printLine("Description: " + product.getDetails().description());
         io.printLine("Brand:       " + product.getDetails().brand());
@@ -86,7 +86,7 @@ public class ProductMenu {
 
     public void searchProducts() {
         String keyword = io.readLine("Search for: ");
-        List<Product> result = productService.search(keyword);
+        List<Product> result = productCatalogService.search(keyword);
         if (result.isEmpty()) {
             io.printLine("No product found for \"" + keyword + "\".");
             return;
@@ -106,7 +106,7 @@ public class ProductMenu {
 
         ProductFilter filter = new ProductFilter(categoryId, toMoney(minPrice),
                 toMoney(maxPrice), brand, toRating(minRating), onlyAvailable);
-        showSorted(productService.filter(filter));
+        showSorted(productCatalogService.filter(filter));
     }
 
     public void viewCategories() {
@@ -118,7 +118,8 @@ public class ProductMenu {
 
     public void viewCategoryProducts() {
         viewCategories();
-        List<Product> result = productService.getProductsByCategory(io.readId("Category id: "));
+        String categoryId = io.readId("Category id: ");
+        List<Product> result = productCatalogService.getProductsByCategory(categoryId);
         if (result.isEmpty()) {
             io.printLine("There is no product in this category.");
             return;
@@ -127,7 +128,7 @@ public class ProductMenu {
     }
 
     public void addReview() {
-        String userId = authService.getCurrentUser().getId();
+        String userId = currentUserProvider.getCurrentUser().getId();
         String productId = io.readId("Product id: ");
         String text = io.readLine("Your review: ");
         reviewService.addReview(userId, productId, text);
@@ -135,7 +136,7 @@ public class ProductMenu {
     }
 
     public void rateProduct() {
-        String userId = authService.getCurrentUser().getId();
+        String userId = currentUserProvider.getCurrentUser().getId();
         String productId = io.readId("Product id: ");
         int score = io.readInt("Score (1-5): ");
         reviewService.rateProduct(userId, productId, score);
@@ -156,7 +157,7 @@ public class ProductMenu {
 
     private void showSorted(List<Product> products) {
         SortOption option = readSortOption();
-        printProducts(option == null ? products : productService.sort(products, option));
+        printProducts(option == null ? products : productCatalogService.sort(products, option));
     }
 
     private SortOption readSortOption() {

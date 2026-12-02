@@ -2,16 +2,23 @@ package org.example.cli;
 
 import org.example.model.User;
 import org.example.service.AuthService;
+import org.example.service.PasswordResetService;
+import org.example.service.SessionService;
 
 /** Register, login and forgot password menus. */
 public class AuthMenu {
 
     private final ConsoleIO io;
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
+    private final SessionService sessionService;
 
-    public AuthMenu(ConsoleIO io, AuthService authService) {
+    public AuthMenu(ConsoleIO io, AuthService authService,
+            PasswordResetService passwordResetService, SessionService sessionService) {
         this.io = io;
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
+        this.sessionService = sessionService;
     }
 
     public void register() {
@@ -36,19 +43,19 @@ public class AuthMenu {
     }
 
     public void logout() {
-        authService.logout();
+        sessionService.logout();
         io.printLine("You are logged out.");
     }
 
     public void forgotPassword() {
         io.printTitle("Forgot password");
         String loginName = io.readLine("Email or mobile number: ");
-        String code = authService.requestPasswordReset(loginName);
+        String code = passwordResetService.requestPasswordReset(loginName);
         // no real SMS in this phase, so the code is just printed
         io.printLine("A reset code was sent to you. (code: " + code + ")");
         String enteredCode = io.readLine("Reset code: ");
         String newPassword = io.readLine("New password: ");
-        authService.resetPassword(loginName, enteredCode, newPassword);
+        passwordResetService.resetPassword(loginName, enteredCode, newPassword);
         io.printLine("Password changed. You can log in now.");
     }
 }

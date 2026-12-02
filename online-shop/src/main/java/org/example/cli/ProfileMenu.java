@@ -6,19 +6,20 @@ import org.example.model.Address;
 import org.example.model.AddressDetails;
 import org.example.model.PhoneNumber;
 import org.example.model.User;
-import org.example.service.AuthService;
+import org.example.service.CurrentUserProvider;
 import org.example.service.UserService;
 
 /** Profile and addresses menu. */
 public class ProfileMenu {
 
     private final ConsoleIO io;
-    private final AuthService authService;
+    private final CurrentUserProvider currentUserProvider;
     private final UserService userService;
 
-    public ProfileMenu(ConsoleIO io, AuthService authService, UserService userService) {
+    public ProfileMenu(ConsoleIO io, CurrentUserProvider currentUserProvider,
+            UserService userService) {
         this.io = io;
-        this.authService = authService;
+        this.currentUserProvider = currentUserProvider;
         this.userService = userService;
     }
 
@@ -139,7 +140,7 @@ public class ProfileMenu {
     }
 
     private User currentUser() {
-        return authService.getCurrentUser();
+        return currentUserProvider.getCurrentUser();
     }
 
     private static String valueOrDash(Object value) {
