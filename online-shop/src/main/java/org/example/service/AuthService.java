@@ -20,16 +20,17 @@ public class AuthService {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final IdGenerator idGenerator;
+    private final SessionService sessionService;
     private final SecureRandom random = new SecureRandom();
     // key is the user id
     private final Map<String, String> resetCodes = new HashMap<>();
-    private User currentUser;
 
     public AuthService(UserService userService, PasswordEncoder passwordEncoder,
-            IdGenerator idGenerator) {
+            IdGenerator idGenerator, SessionService sessionService) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.idGenerator = idGenerator;
+        this.sessionService = sessionService;
     }
 
     /** New customer account. Needs email or phone (or both) that is not used yet. */
@@ -53,23 +54,8 @@ public class AuthService {
         if (!user.isActive()) {
             throw new ShopException("This account is not active.");
         }
-        currentUser = user;
+        sessionService.startSession(user);
         return user;
-    }
-
-    public void logout() {
-        currentUser = null;
-    }
-
-    public boolean isLoggedIn() {
-        return currentUser != null;
-    }
-
-    public User getCurrentUser() {
-        if (currentUser == null) {
-            throw new ShopException("Please log in first.");
-        }
-        return currentUser;
     }
 
     // in a real shop this code would be sent by SMS or email
@@ -90,6 +76,7 @@ public class AuthService {
         }
         checkPassword(newPassword);
         user.changePassword(passwordEncoder.encode(newPassword));
+        userService.saveUser(user);
         resetCodes.remove(user.getId());
     }
 
@@ -107,7 +94,7 @@ public class AuthService {
         String passwordHash = passwordEncoder.encode(password);
         User user = idGenerator.create("U",
                 id -> new User(id, fullName, parsedEmail, parsedPhone, passwordHash, role));
-        userService.addUser(user);
+        userService.saveUser(user);
         return user;
     }
 

@@ -2,10 +2,8 @@ package org.example.service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import org.example.model.Category;
 import org.example.model.Product;
@@ -14,17 +12,20 @@ import org.example.model.ProductFilter;
 import org.example.model.ShopException;
 import org.example.model.SortOption;
 import org.example.model.User;
+import org.example.repository.Repository;
 
 /** Product catalog for customers (list, search, filter, sort) and the admin. */
 public class ProductService {
 
     public static final int MAX_SEARCH_LENGTH = 100;
 
-    private final Map<String, Product> products = new LinkedHashMap<>();
+    private final Repository<Product> productRepository;
     private final IdGenerator idGenerator;
     private final CategoryService categoryService;
 
-    public ProductService(IdGenerator idGenerator, CategoryService categoryService) {
+    public ProductService(Repository<Product> productRepository, IdGenerator idGenerator,
+            CategoryService categoryService) {
+        this.productRepository = productRepository;
         this.idGenerator = idGenerator;
         this.categoryService = categoryService;
     }
@@ -34,7 +35,7 @@ public class ProductService {
         AccessPolicy.requireAdmin(admin);
         Category category = categoryService.findActiveCategory(categoryId);
         Product product = idGenerator.create("P", id -> new Product(id, details, category, stock));
-        products.put(product.getId(), product);
+        productRepository.save(product);
         return product;
     }
 
@@ -46,26 +47,33 @@ public class ProductService {
         Category category = categoryService.findActiveCategory(categoryId);
         product.updateDetails(details);
         product.changeCategory(category);
+        productRepository.save(product);
         return product;
     }
 
     // old orders that have this product are not changed
     public void deactivateProduct(User admin, String productId) {
         AccessPolicy.requireAdmin(admin);
-        findById(productId).deactivate();
+        Product product = findById(productId);
+        product.deactivate();
+        productRepository.save(product);
     }
 
     public void activateProduct(User admin, String productId) {
         AccessPolicy.requireAdmin(admin);
-        findById(productId).activate();
+        Product product = findById(productId);
+        product.activate();
+        productRepository.save(product);
+    }
+
+    // other services save the products they change (stock, sales, reviews) with this
+    public void saveProduct(Product product) {
+        productRepository.save(product);
     }
 
     public Product findById(String productId) {
-        Product product = products.get(productId);
-        if (product == null) {
-            throw new ShopException("Product not found.");
-        }
-        return product;
+        return productRepository.findById(productId)
+                .orElseThrow(() -> new ShopException("Product not found."));
     }
 
     public Product findActiveProduct(String productId) {
@@ -77,12 +85,12 @@ public class ProductService {
     }
 
     public List<Product> getAllProducts() {
-        return new ArrayList<>(products.values());
+        return new ArrayList<>(productRepository.findAll());
     }
 
     public List<Product> getActiveProducts() {
         List<Product> result = new ArrayList<>();
-        for (Product product : products.values()) {
+        for (Product product : productRepository.findAll()) {
             if (product.isActive()) {
                 result.add(product);
             }
@@ -156,7 +164,10 @@ public class ProductService {
         Comparator<Product> byPrice =
                 Comparator.comparingLong(product -> product.getPrice().amount());
         // same createdAt is possible, then the creation order decides
-        List<String> creationOrder = new ArrayList<>(products.keySet());
+        List<String> creationOrder = new ArrayList<>();
+        for (Product product : productRepository.findAll()) {
+            creationOrder.add(product.getId());
+        }
         return switch (option) {
             case CHEAPEST -> byPrice;
             case MOST_EXPENSIVE -> byPrice.reversed();
