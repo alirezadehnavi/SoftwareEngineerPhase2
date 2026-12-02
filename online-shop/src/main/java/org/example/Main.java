@@ -20,6 +20,7 @@ import org.example.model.Product;
 import org.example.model.ProductDetails;
 import org.example.model.User;
 import org.example.repository.InMemoryRepository;
+import org.example.repository.Repository;
 import org.example.service.AuthService;
 import org.example.service.CartService;
 import org.example.service.CategoryService;
@@ -30,6 +31,7 @@ import org.example.service.OrderService;
 import org.example.service.PasswordEncoder;
 import org.example.service.PasswordResetService;
 import org.example.service.PaymentService;
+import org.example.service.ProductCatalogService;
 import org.example.service.ProductService;
 import org.example.service.ReviewService;
 import org.example.service.SessionService;
@@ -52,8 +54,11 @@ public class Main {
                 new PasswordResetService(userService, passwordEncoder);
         CategoryService categoryService =
                 new CategoryService(new InMemoryRepository<>(Category::getId), idGenerator);
-        ProductService productService = new ProductService(
-                new InMemoryRepository<>(Product::getId), idGenerator, categoryService);
+        Repository<Product> productRepository = new InMemoryRepository<>(Product::getId);
+        ProductService productService =
+                new ProductService(productRepository, idGenerator, categoryService);
+        ProductCatalogService productCatalogService =
+                new ProductCatalogService(productRepository, categoryService);
         InventoryService inventoryService = new InventoryService(
                 new InMemoryRepository<>(InventoryChange::id), productService, idGenerator);
         CartService cartService =
@@ -72,7 +77,7 @@ public class Main {
         ConsoleIO io = new ConsoleIO(new Scanner(System.in), System.out);
         AuthMenu authMenu = new AuthMenu(io, authService, passwordResetService, sessionService);
         ProfileMenu profileMenu = new ProfileMenu(io, sessionService, userService);
-        ProductMenu productMenu = new ProductMenu(io, productService, categoryService,
+        ProductMenu productMenu = new ProductMenu(io, productCatalogService, categoryService,
                 reviewService, sessionService);
         CartMenu cartMenu = new CartMenu(io, cartService, sessionService);
         OrderMenu orderMenu = new OrderMenu(io, orderService, paymentService, sessionService,
