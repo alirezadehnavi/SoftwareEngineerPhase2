@@ -35,6 +35,7 @@ import org.example.service.ProductCatalogService;
 import org.example.service.ProductService;
 import org.example.service.ReviewService;
 import org.example.service.SessionService;
+import org.example.service.Sha256PasswordEncoder;
 import org.example.service.UserService;
 
 /** Starts the online shop (terminal version). All objects are created and connected here. */
@@ -43,7 +44,7 @@ public class Main {
     public static void main(String[] args) {
         // services, each one gets its own in-memory repository
         IdGenerator idGenerator = new IdGenerator();
-        PasswordEncoder passwordEncoder = new PasswordEncoder();
+        PasswordEncoder passwordEncoder = new Sha256PasswordEncoder();
 
         UserService userService =
                 new UserService(new InMemoryRepository<>(User::getId), idGenerator);
