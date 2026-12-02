@@ -88,7 +88,7 @@ public class ProductCatalogService {
     // returns a new list, the input is not changed
     public List<Product> sort(List<Product> productList, SortOption option) {
         List<Product> sorted = new ArrayList<>(productList);
-        sorted.sort(comparatorFor(option));
+        sorted.sort(option.comparator(creationOrder()));
         return sorted;
     }
 
@@ -103,23 +103,12 @@ public class ProductCatalogService {
                 || description.contains(lowerKeyword);
     }
 
-    private Comparator<Product> comparatorFor(SortOption option) {
-        Comparator<Product> byPrice =
-                Comparator.comparingLong(product -> product.getPrice().amount());
-        // same createdAt is possible, then the creation order decides
-        List<String> creationOrder = new ArrayList<>();
+    // the order in which the products were added
+    private Comparator<Product> creationOrder() {
+        List<String> ids = new ArrayList<>();
         for (Product product : productRepository.findAll()) {
-            creationOrder.add(product.getId());
+            ids.add(product.getId());
         }
-        return switch (option) {
-            case CHEAPEST -> byPrice;
-            case MOST_EXPENSIVE -> byPrice.reversed();
-            case NEWEST -> Comparator.comparing(Product::getCreatedAt)
-                    .thenComparingInt(product -> creationOrder.indexOf(product.getId()))
-                    .reversed();
-            case MOST_POPULAR -> Comparator.comparingInt(Product::getSoldCount).reversed();
-            case HIGHEST_RATED ->
-                    Comparator.comparingDouble(Product::getAverageRating).reversed();
-        };
+        return Comparator.comparingInt(product -> ids.indexOf(product.getId()));
     }
 }
