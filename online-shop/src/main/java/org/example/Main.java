@@ -28,6 +28,7 @@ import org.example.service.IdGenerator;
 import org.example.service.InventoryService;
 import org.example.service.OrderService;
 import org.example.service.PasswordEncoder;
+import org.example.service.PasswordResetService;
 import org.example.service.PaymentService;
 import org.example.service.ProductService;
 import org.example.service.ReviewService;
@@ -47,6 +48,8 @@ public class Main {
         SessionService sessionService = new SessionService();
         AuthService authService =
                 new AuthService(userService, passwordEncoder, idGenerator, sessionService);
+        PasswordResetService passwordResetService =
+                new PasswordResetService(userService, passwordEncoder);
         CategoryService categoryService =
                 new CategoryService(new InMemoryRepository<>(Category::getId), idGenerator);
         ProductService productService = new ProductService(
@@ -67,7 +70,7 @@ public class Main {
 
         // menus
         ConsoleIO io = new ConsoleIO(new Scanner(System.in), System.out);
-        AuthMenu authMenu = new AuthMenu(io, authService, sessionService);
+        AuthMenu authMenu = new AuthMenu(io, authService, passwordResetService, sessionService);
         ProfileMenu profileMenu = new ProfileMenu(io, sessionService, userService);
         ProductMenu productMenu = new ProductMenu(io, productService, categoryService,
                 reviewService, sessionService);
