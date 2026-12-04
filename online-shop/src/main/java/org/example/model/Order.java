@@ -80,9 +80,7 @@ public class Order {
     }
 
     public boolean isPaid() {
-        return status == OrderStatus.PAID
-                || status == OrderStatus.SHIPPED
-                || status == OrderStatus.DELIVERED;
+        return status.isPaid();
     }
 
     public boolean containsProduct(String productId) {
@@ -105,15 +103,12 @@ public class Order {
         this.status = OrderStatus.PAID;
     }
 
-    // status changes by the admin (PAID only comes from a payment)
+    // status changes by the admin, the allowed changes are kept in OrderStatus
     public void changeStatus(OrderStatus newStatus) {
-        OrderStatus requiredStatus = switch (newStatus) {
-            case SHIPPED -> OrderStatus.PAID;
-            case DELIVERED -> OrderStatus.SHIPPED;
-            case CANCELLED -> OrderStatus.PENDING_PAYMENT;
-            default -> throw new ShopException("Status " + newStatus
-                    + " cannot be set by hand.");
-        };
+        if (!newStatus.canBeSetByAdmin()) {
+            throw new ShopException("Status " + newStatus + " cannot be set by hand.");
+        }
+        OrderStatus requiredStatus = newStatus.getRequiredStatus();
         if (status != requiredStatus) {
             throw new ShopException("Order " + id + " is " + status + ". Only a "
                     + requiredStatus + " order can be changed to " + newStatus + ".");

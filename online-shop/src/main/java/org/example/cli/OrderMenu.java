@@ -9,7 +9,7 @@ import org.example.model.OrderItem;
 import org.example.model.Payment;
 import org.example.model.ShopException;
 import org.example.model.User;
-import org.example.service.AuthService;
+import org.example.service.CurrentUserProvider;
 import org.example.service.OrderService;
 import org.example.service.PaymentService;
 
@@ -22,16 +22,16 @@ public class OrderMenu {
     private final ConsoleIO io;
     private final OrderService orderService;
     private final PaymentService paymentService;
-    private final AuthService authService;
+    private final CurrentUserProvider currentUserProvider;
     private final CartMenu cartMenu;
     private final ProfileMenu profileMenu;
 
     public OrderMenu(ConsoleIO io, OrderService orderService, PaymentService paymentService,
-            AuthService authService, CartMenu cartMenu, ProfileMenu profileMenu) {
+            CurrentUserProvider currentUserProvider, CartMenu cartMenu, ProfileMenu profileMenu) {
         this.io = io;
         this.orderService = orderService;
         this.paymentService = paymentService;
-        this.authService = authService;
+        this.currentUserProvider = currentUserProvider;
         this.cartMenu = cartMenu;
         this.profileMenu = profileMenu;
     }
@@ -44,7 +44,7 @@ public class OrderMenu {
         cartMenu.printCart(cart);
 
         io.printTitle("Checkout - step 2: shipping address");
-        String addressId = chooseAddressId(authService.getCurrentUser());
+        String addressId = chooseAddressId(currentUserProvider.getCurrentUser());
         Order order = orderService.placeOrder(userId, addressId);
 
         io.printTitle("Checkout - step 3: payment");
@@ -82,7 +82,15 @@ public class OrderMenu {
         printOrderList(orders);
     }
 
+    // shows the orders first so the user can see the ids
     public void viewOrderDetails() {
+        io.printTitle("Order details");
+        List<Order> orders = orderService.getUserOrders(currentUserId());
+        if (orders.isEmpty()) {
+            io.printLine("  You have no order yet.");
+            return;
+        }
+        printOrderList(orders);
         Order order = orderService.getOrderDetails(currentUserId(), io.readId("Order id: "));
         printOrder(order);
     }
@@ -108,10 +116,15 @@ public class OrderMenu {
         }
     }
 
+    // one line for each order and the products of that order under it
     private void printOrderList(List<Order> orders) {
         for (Order order : orders) {
             io.printLine(String.format(Locale.ROOT, "  %-4s %-16s %18s  %s", order.getId(),
                     order.getStatus(), order.getTotalPrice(), order.getCreatedAt().toLocalDate()));
+            for (OrderItem item : order.getItems()) {
+                io.printLine(String.format(Locale.ROOT, "       %d x %s",
+                        item.quantity().value(), item.productName()));
+            }
         }
     }
 
@@ -144,6 +157,6 @@ public class OrderMenu {
     }
 
     private String currentUserId() {
-        return authService.getCurrentUser().getId();
+        return currentUserProvider.getCurrentUser().getId();
     }
 }

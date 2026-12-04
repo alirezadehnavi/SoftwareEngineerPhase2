@@ -1,40 +1,54 @@
 package org.example.service;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import org.example.model.Cart;
 import org.example.model.Product;
 import org.example.model.Quantity;
+import org.example.repository.Repository;
 
 /** One cart per customer. Each method only uses the cart of the given user. */
 public class CartService {
 
-    private final Map<String, Cart> carts = new HashMap<>();
+    private final Repository<Cart> cartRepository;
     private final ProductService productService;
 
-    public CartService(ProductService productService) {
+    public CartService(Repository<Cart> cartRepository, ProductService productService) {
+        this.cartRepository = cartRepository;
         this.productService = productService;
     }
 
+    // the cart is made the first time the user needs it
     public Cart getCart(String userId) {
-        return carts.computeIfAbsent(userId, Cart::new);
+        return cartRepository.findById(userId).orElseGet(() -> createCart(userId));
     }
 
     public void addToCart(String userId, String productId, int quantity) {
         Product product = productService.findById(productId);
-        getCart(userId).addItem(product, new Quantity(quantity));
+        Cart cart = getCart(userId);
+        cart.addItem(product, new Quantity(quantity));
+        cartRepository.save(cart);
     }
 
     public void changeQuantity(String userId, String productId, int quantity) {
-        getCart(userId).changeQuantity(productId, new Quantity(quantity));
+        Cart cart = getCart(userId);
+        cart.changeQuantity(productId, new Quantity(quantity));
+        cartRepository.save(cart);
     }
 
     public void removeFromCart(String userId, String productId) {
-        getCart(userId).removeItem(productId);
+        Cart cart = getCart(userId);
+        cart.removeItem(productId);
+        cartRepository.save(cart);
     }
 
     public void clearCart(String userId) {
-        getCart(userId).clear();
+        Cart cart = getCart(userId);
+        cart.clear();
+        cartRepository.save(cart);
+    }
+
+    private Cart createCart(String userId) {
+        Cart cart = new Cart(userId);
+        cartRepository.save(cart);
+        return cart;
     }
 }

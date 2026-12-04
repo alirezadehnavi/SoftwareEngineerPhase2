@@ -31,6 +31,7 @@ public class ReviewService {
         Review review = idGenerator.create("R",
                 id -> new Review(id, userId, author.getDisplayName(), text));
         product.addReview(review);
+        productService.saveProduct(product);
         return review;
     }
 
@@ -38,6 +39,7 @@ public class ReviewService {
         Product product = productService.findById(productId);
         requirePurchase(userId, productId);
         product.rate(userId, new Rating(score));
+        productService.saveProduct(product);
     }
 
     public List<Review> getReviews(String productId) {

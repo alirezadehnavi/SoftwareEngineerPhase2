@@ -1,13 +1,13 @@
 package org.example.cli;
 
 import org.example.model.ShopException;
-import org.example.service.AuthService;
+import org.example.service.CurrentUserProvider;
 
 /** Main loop. Shows the guest, customer or admin menu. */
 public class ShopCli {
 
     private final ConsoleIO io;
-    private final AuthService authService;
+    private final CurrentUserProvider currentUserProvider;
     private final AuthMenu authMenu;
     private final ProfileMenu profileMenu;
     private final ProductMenu productMenu;
@@ -16,11 +16,11 @@ public class ShopCli {
     private final AdminMenu adminMenu;
     private boolean running;
 
-    public ShopCli(ConsoleIO io, AuthService authService, AuthMenu authMenu,
+    public ShopCli(ConsoleIO io, CurrentUserProvider currentUserProvider, AuthMenu authMenu,
             ProfileMenu profileMenu, ProductMenu productMenu, CartMenu cartMenu,
             OrderMenu orderMenu, AdminMenu adminMenu) {
         this.io = io;
-        this.authService = authService;
+        this.currentUserProvider = currentUserProvider;
         this.authMenu = authMenu;
         this.profileMenu = profileMenu;
         this.productMenu = productMenu;
@@ -46,9 +46,9 @@ public class ShopCli {
     }
 
     private void showMenuForCurrentUser() {
-        if (!authService.isLoggedIn()) {
+        if (!currentUserProvider.isLoggedIn()) {
             showGuestMenu();
-        } else if (authService.getCurrentUser().isAdmin()) {
+        } else if (currentUserProvider.getCurrentUser().isAdmin()) {
             showAdminMenu();
         } else {
             showCustomerMenu();
@@ -73,7 +73,7 @@ public class ShopCli {
     }
 
     private void showCustomerMenu() {
-        io.printTitle("Main menu (" + authService.getCurrentUser().getFullName() + ")");
+        io.printTitle("Main menu (" + currentUserProvider.getCurrentUser().getFullName() + ")");
         io.printLine("1. Products");
         io.printLine("2. My cart");
         io.printLine("3. Checkout and pay");

@@ -1,20 +1,21 @@
 package org.example.service;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.example.model.Category;
 import org.example.model.ShopException;
 import org.example.model.User;
+import org.example.repository.Repository;
 
+/** Product categories. Only the admin can add one. */
 public class CategoryService {
 
-    private final Map<String, Category> categories = new LinkedHashMap<>();
+    private final Repository<Category> categoryRepository;
     private final IdGenerator idGenerator;
 
-    public CategoryService(IdGenerator idGenerator) {
+    public CategoryService(Repository<Category> categoryRepository, IdGenerator idGenerator) {
+        this.categoryRepository = categoryRepository;
         this.idGenerator = idGenerator;
     }
 
@@ -25,13 +26,13 @@ public class CategoryService {
             throw new ShopException("Category " + name.trim() + " already exists.");
         }
         Category category = idGenerator.create("C", id -> new Category(id, name));
-        categories.put(category.getId(), category);
+        categoryRepository.save(category);
         return category;
     }
 
     public List<Category> getActiveCategories() {
         List<Category> result = new ArrayList<>();
-        for (Category category : categories.values()) {
+        for (Category category : categoryRepository.findAll()) {
             if (category.isActive()) {
                 result.add(category);
             }
@@ -40,11 +41,8 @@ public class CategoryService {
     }
 
     public Category findById(String categoryId) {
-        Category category = categories.get(categoryId);
-        if (category == null) {
-            throw new ShopException("Category not found.");
-        }
-        return category;
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ShopException("Category not found."));
     }
 
     public Category findActiveCategory(String categoryId) {
@@ -59,7 +57,7 @@ public class CategoryService {
         if (name == null) {
             return false;
         }
-        for (Category category : categories.values()) {
+        for (Category category : categoryRepository.findAll()) {
             if (category.getName().equalsIgnoreCase(name.trim())) {
                 return true;
             }
