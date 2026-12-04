@@ -32,9 +32,16 @@ public class ConsoleIO {
         return toEnglishDigits(scanner.nextLine().trim());
     }
 
-    // ids are not case sensitive, p1 = P1
+    // ids are not case sensitive (p1 = P1) and always start with letters,
+    // so a plain number like 1 is asked again
     public String readId(String prompt) {
-        return readLine(prompt).toUpperCase(Locale.ROOT);
+        while (true) {
+            String id = readLine(prompt).toUpperCase(Locale.ROOT);
+            if (!id.matches("\\d+")) {
+                return id;
+            }
+            printError("Please type the full id, for example P1 or O1.");
+        }
     }
 
     public String readOrKeep(String label, String currentValue) {

@@ -82,7 +82,15 @@ public class OrderMenu {
         printOrderList(orders);
     }
 
+    // shows the orders first so the user can see the ids
     public void viewOrderDetails() {
+        io.printTitle("Order details");
+        List<Order> orders = orderService.getUserOrders(currentUserId());
+        if (orders.isEmpty()) {
+            io.printLine("  You have no order yet.");
+            return;
+        }
+        printOrderList(orders);
         Order order = orderService.getOrderDetails(currentUserId(), io.readId("Order id: "));
         printOrder(order);
     }
@@ -108,10 +116,15 @@ public class OrderMenu {
         }
     }
 
+    // one line for each order and the products of that order under it
     private void printOrderList(List<Order> orders) {
         for (Order order : orders) {
             io.printLine(String.format(Locale.ROOT, "  %-4s %-16s %18s  %s", order.getId(),
                     order.getStatus(), order.getTotalPrice(), order.getCreatedAt().toLocalDate()));
+            for (OrderItem item : order.getItems()) {
+                io.printLine(String.format(Locale.ROOT, "       %d x %s",
+                        item.quantity().value(), item.productName()));
+            }
         }
     }
 
